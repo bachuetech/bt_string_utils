@@ -51,7 +51,9 @@ let content = get_first_of_split("First:Second:Third",":");
 * 0.4.2
     * Minor changes to improve performance and code clarity. 
 * 0.4.3
-    *  Update dependency      
+    *  Update dependency    
+* 0.4.4
+    *  Update dependency        
 
 ## License
 GPL-3.0-only
