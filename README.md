@@ -53,7 +53,9 @@ let content = get_first_of_split("First:Second:Third",":");
 * 0.4.3
     *  Update dependency    
 * 0.4.4
-    *  Update dependency        
+    *  Update dependency  
+* 0.4.5
+    *  Added the function normalize to remove all non-alphanumeric characters and convert to lowercase.      
 
 ## License
 GPL-3.0-only

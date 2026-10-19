@@ -266,3 +266,102 @@ pub fn remove_whitespace(input: &str) -> String {
     })); 
     out
 }
+
+/// Normalize a string by removing all non-alphanumeric characters and converting to lowercase.
+/// Preserves Unicode letters and digits, such as ö, é, and 中
+///
+/// This function performs the following transformations:
+/// 1. Removes all whitespace characters (spaces, tabs, newlines)
+/// 2. Filters out all non-alphanumeric characters
+///     - Punctuation: .,!?;:'"-()
+///     - Symbols: ©, ™, €, +, =, emojis
+///     - Invisible characters: zero-width spaces and other non-alphanumeric Unicode characters
+/// 3. Converts all remaining characters to lowercase
+///
+/// # Arguments
+/// * `input` - The string to normalize
+///
+/// # Returns
+/// A new String containing only lowercase alphanumeric characters
+///
+/// # Examples
+/// ```
+/// use your_crate::cleanser::normalize;
+///
+/// assert_eq!(normalize("Hello, World!"), "helloworld");
+/// assert_eq!(normalize("  123  456  "), "123456");
+/// assert_eq!(normalize("MiXeD CaSe"), "mixedcase");
+/// assert_eq!(normalize(""), "");
+/// ```
+pub fn normalize(input: &str) -> String {
+    remove_whitespace(input)
+        .chars()
+        .filter(|c| c.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
+//************** */
+//Unit Test      */
+//************** */
+
+#[cfg(test)]
+mod cleanser_tests {
+    use super::*;
+
+    #[test]
+    fn test_lowercase() {
+        assert_eq!(normalize("HELLO World"), "helloworld");
+    }
+
+    #[test]
+    fn test_removes_punctuation() {
+        assert_eq!(normalize("Hello, World! How's it going?"), "helloworldhowsitgoing");
+    }
+
+    #[test]
+    fn test_removes_symbols() {
+        assert_eq!(normalize("Rust™ + C++ = ❤️"), "rustc");
+    }
+
+    #[test]
+    fn test_removes_whitespace() {
+        assert_eq!(normalize(" hello \t world\n rust "), "helloworldrust");
+    }
+
+    #[test]
+    fn test_removes_invisible_characters() {
+        // Includes zero-width space (U+200B) and zero-width joiner (U+200D).
+        assert_eq!(normalize("he\u{200B}llo\u{200D}world"), "helloworld");
+    }
+
+    #[test]
+    fn test_preserves_unicode_letters() {
+        assert_eq!(normalize("HÉLLO WÖRLD"), "héllowörld");
+        assert_eq!(normalize("ПрИвЕт Мир"), "приветмир");
+        assert_eq!(normalize("你好 世界"), "你好世界");
+    }
+
+    #[test]
+    fn test_preserves_digits() {
+        assert_eq!(normalize("Rust 2026! Version 1.2.3"), "rust2026version123");
+    }
+
+    #[test]
+    fn test_empty_string() {
+        assert_eq!(normalize(""), "");
+    }
+
+    #[test]
+    fn test_only_punctuation_symbols_and_whitespace() {
+        assert_eq!(normalize("!@#$%^&*() \t\n🚀™"), "");
+    }
+
+    #[test]
+    fn test_mixed_content() {
+        assert_eq!(
+            normalize("  RüSt-lang_123! \u{200B}"),
+            "rüstlang123"
+        );
+    }
+}
