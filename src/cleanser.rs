@@ -286,7 +286,7 @@ pub fn remove_whitespace(input: &str) -> String {
 ///
 /// # Examples
 /// ```
-/// use your_crate::cleanser::normalize;
+/// use bt_string_utils::cleanser::normalize;
 ///
 /// assert_eq!(normalize("Hello, World!"), "helloworld");
 /// assert_eq!(normalize("  123  456  "), "123456");
@@ -301,13 +301,230 @@ pub fn normalize(input: &str) -> String {
         .collect()
 }
 
+// ... existing code ...
+
+/// Collapses runs of consecutive whitespace characters into a single space.
+///
+/// This function iterates over the input characters and appends only one space
+/// whenever it encounters one or more consecutive whitespace characters.
+/// Leading and trailing whitespace is trimmed.
+///
+/// # Arguments
+///
+/// * `input` - The string to process.
+///
+/// # Returns
+///
+/// A new `String` with consecutive whitespace collapsed into single spaces and
+/// no leading/trailing whitespace.
+///
+/// # Examples
+///
+/// ```
+/// use bt_string_utils::cleanser::remove_repetitive_whitespaces;
+/// assert_eq!(remove_repetitive_whitespaces("  hello    world  "), "hello world");
+/// assert_eq!(remove_repetitive_whitespaces("a\t\tb\n\nc"), "a b c");
+/// ```
+pub fn remove_repetitive_whitespaces(input: &str) -> String {
+    let mut result = String::with_capacity(input.len());
+    let mut in_whitespace = false;
+
+    for c in input.chars() {
+        if c.is_whitespace() {
+            in_whitespace = true;
+        } else {
+            if in_whitespace && !result.is_empty() {
+                result.push(' ');
+            }
+            result.push(c);
+            in_whitespace = false;
+        }
+    }
+
+    result
+}
+
+// ... existing code ...
+
+/// Cleans a string by removing redundant whitespace.
+///
+/// This function processes the input line by line. For each line, it removes
+/// whitespace via [`remove_whitespace`], then reconstructs the string by
+/// joining the cleaned lines with newline characters. Empty lines (after
+/// cleaning) are skipped entirely.
+///
+/// # Arguments
+///
+/// * `input` - The input string to be cleaned.
+///
+/// # Returns
+///
+/// A new `String` containing the cleaned lines joined by `\n`. If all lines
+/// are empty after cleaning, the returned string will be empty.
+///
+/// # Examples
+///
+/// ```
+/// use bt_string_utils::cleanser::clean_string;
+/// let result = clean_string("  hello  \n\n  world  ");
+/// assert_eq!(result, "hello\nworld");
+/// ```
+///
+/// # Notes
+///
+/// - The output does not contain a trailing newline.
+/// - Input line endings (`\n` or `\r\n`) are normalized to `\n` in the output,
+///   since the reconstruction always joins with `'\n'`.
+pub fn clean_string(input: &str) -> String {
+    let mut new_str = String::with_capacity(input.len());
+    let lines = input.lines();
+    for line in lines {
+        let c = remove_repetitive_whitespaces(replace_whitespace(line, ' ').trim());
+        if ! c.is_empty() {
+            if ! new_str.is_empty() {
+                new_str.push('\n');
+            }
+            new_str.push_str(&c);
+        }
+    }
+
+    new_str
+}
+
 //************** */
 //Unit Test      */
 //************** */
 
 #[cfg(test)]
+mod cleanser_tests_by_line {
+    use super::*;
+
+    #[test]
+    fn removes_leading_and_trailing_whitespace_per_line() {
+        assert_eq!(clean_string("  hello  \n  world  "), "hello\nworld");
+    }
+
+    #[test]
+    fn skips_empty_lines() {
+        assert_eq!(clean_string("hello\n\n\nworld"), "hello\nworld");
+    }
+
+    #[test]
+    fn skips_whitespace_only_lines() {
+        assert_eq!(clean_string("hello\n   \n\t\nworld"), "hello\nworld");
+    }
+
+    #[test]
+    fn returns_empty_string_for_empty_input() {
+        assert_eq!(clean_string(""), "");
+    }
+
+    #[test]
+    fn returns_empty_string_when_only_whitespace() {
+        assert_eq!(clean_string("   \n\t\n  "), "");
+    }
+
+    #[test]
+    fn no_trailing_newline() {
+        let result = clean_string("hello\nworld\n");
+        assert!(!result.ends_with('\n'));
+        assert_eq!(result, "hello\nworld");
+    }
+
+    #[test]
+    fn normalizes_crlf_line_endings() {
+        // `lines()` strips `\r`, and we rejoin with `\n`.
+        assert_eq!(clean_string("hello\r\nworld"), "hello\nworld");
+    }
+
+    #[test]
+    fn collapses_internal_whitespace_within_lines() {
+        // Depends on `remove_whitespace`; adjust expectations to match its behavior.
+        let result = clean_string("hello    world");
+        assert_eq!(result, "hello world"); // adjust if `remove_whitespace` differs
+    }
+
+    #[test]
+    fn single_line_no_whitespace_is_unchanged() {
+        assert_eq!(clean_string("hello"), "hello");
+    }
+
+    #[test]
+    fn preserves_line_order() {
+        assert_eq!(
+            clean_string("  first  \n  second  \n  third  "),
+            "first\nsecond\nthird"
+        );
+    }
+
+    #[test]
+    fn handles_mixed_empty_and_content_lines() {
+        assert_eq!(
+            clean_string("\n  a  \n\n  b  \n\n  c  \n"),
+            "a\nb\nc"
+        );
+    }
+    
+}
+
+#[cfg(test)]
 mod cleanser_tests {
     use super::*;
+
+
+    #[test]
+    fn collapses_multiple_spaces() {
+        assert_eq!(remove_repetitive_whitespaces("hello    world"), "hello world");
+    }
+
+    #[test]
+    fn collapses_mixed_whitespace() {
+        assert_eq!(remove_repetitive_whitespaces("a\t\tb\n\nc\r\rd"), "a b c d");
+    }
+
+    #[test]
+    fn trims_leading_whitespace() {
+        assert_eq!(remove_repetitive_whitespaces("   hello"), "hello");
+    }
+
+    #[test]
+    fn trims_trailing_whitespace() {
+        assert_eq!(remove_repetitive_whitespaces("hello   "), "hello");
+    }
+
+    #[test]
+    fn trims_leading_and_trailing_whitespace() {
+        assert_eq!(remove_repetitive_whitespaces("  hello  world  "), "hello world");
+    }
+
+    #[test]
+    fn returns_empty_string_for_empty_input() {
+        assert_eq!(remove_repetitive_whitespaces(""), "");
+    }
+
+    #[test]
+    fn returns_empty_string_for_whitespace_only() {
+        assert_eq!(remove_repetitive_whitespaces("   \t\n  "), "");
+    }
+
+    #[test]
+    fn single_word_is_unchanged() {
+        assert_eq!(remove_repetitive_whitespaces("hello"), "hello");
+    }
+
+    #[test]
+    fn preserves_single_spaces() {
+        assert_eq!(remove_repetitive_whitespaces("hello world"), "hello world");
+    }
+
+    #[test]
+    fn handles_leading_trailing_and_internal_whitespace() {
+        assert_eq!(
+            remove_repetitive_whitespaces("   a   b   c   "),
+            "a b c"
+        );
+    }
+
 
     #[test]
     fn test_lowercase() {
@@ -334,6 +551,11 @@ mod cleanser_tests {
         // Includes zero-width space (U+200B) and zero-width joiner (U+200D).
         assert_eq!(normalize("he\u{200B}llo\u{200D}world"), "helloworld");
     }
+
+    #[test]
+    fn test_removes_private_characters() {
+        assert_eq!(normalize("he\u{E92F}llo\u{E92F}world"), "helloworld");
+    }    
 
     #[test]
     fn test_preserves_unicode_letters() {

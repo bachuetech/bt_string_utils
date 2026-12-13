@@ -55,7 +55,9 @@ let content = get_first_of_split("First:Second:Third",":");
 * 0.4.4
     *  Update dependency  
 * 0.4.5
-    *  Added the function normalize to remove all non-alphanumeric characters and convert to lowercase.      
+    *  Added the function normalize to remove all non-alphanumeric characters and convert to lowercase.   
+* 0.4.6
+    *  Added the function to remove repetitive whitespaces and a function to clean a string line by line. 
 
 ## License
 GPL-3.0-only
